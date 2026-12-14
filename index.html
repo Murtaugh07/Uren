@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uren">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E4610F">
+<title>Urenregistratie</title>
+<style>
+:root{--acc:#E4610F;--acc2:#fce4d6;--bg:#f5f5f4;--card:#fff;--tx:#1c1c1c;--mut:#6b6b6b;--bd:#e2e2e2;--ok:#2e7d32}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#202020;--tx:#eee;--mut:#a0a0a0;--bd:#353535;--acc2:#4a2a17}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0}
+header .wk{font-size:14px;opacity:.95}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 4px 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:600}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.btn.small{padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.weekbar{display:flex;align-items:center;gap:6px}
+.weekbar .nav{flex:0 0 38px;height:58px;border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:20px}
+.strip{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.strip button{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:5px 0;font-size:12px;line-height:1.25}
+.strip button b{display:block;font-size:15px}
+.strip button small{display:block;color:var(--mut)}
+.strip button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.strip button.sel small{color:#fff}
+.strip button.today:not(.sel){border-color:var(--acc)}
+.daysum{display:flex;justify-content:space-between;align-items:center;margin:10px 4px 0;font-size:15px}
+.daysum a{color:var(--acc);text-decoration:none;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (min-width:520px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px;min-height:62px}
+.tile .nr{font-size:12px;color:var(--mut);display:block}
+.tile .nm{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile.ov{background:transparent;border-style:dashed}
+.tile.sel{border:2px solid var(--acc);background:var(--acc2)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.chip{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:14px 0;font-size:18px;font-weight:700}
+.step2{margin-top:10px;border:2px solid var(--acc)}
+.step2 .ttl{font-weight:600;margin-bottom:8px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--bd)}
+.list li:last-child{border-bottom:0}
+.list .info{flex:1;min-width:0}
+.list .info .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .info .sub{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm{display:flex;align-items:center;gap:4px}
+.pm button{width:34px;height:34px;border-radius:8px;border:1px solid var(--bd);background:var(--card);font-size:18px}
+.pm span{min-width:42px;text-align:center;font-weight:700}
+.del{border:0;background:none;color:#c62828;font-size:20px;width:34px;height:34px}
+.empty{color:var(--mut);font-size:14px;padding:8px 4px}
+.tablewrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);white-space:normal;min-width:120px;max-width:170px}
+thead th{background:var(--acc2);font-size:12px}
+tfoot td{font-weight:700;border-bottom:0}
+td .nr{display:block;font-size:11px;color:var(--mut)}
+.weeknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.weeknav .nav{flex:0 0 44px;height:44px;border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:20px}
+.weeknav div{flex:1;text-align:center}
+.weeknav small{display:block;color:var(--mut)}
+.btnrow{display:flex;gap:8px;margin-top:12px}
+.btnrow>*{flex:1}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--mut)}
+nav.tabs button b{display:block;font-size:20px;line-height:1.1}
+nav.tabs button.on{color:var(--acc);font-weight:700}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:#222;color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:14px;align-items:center;z-index:9;max-width:92vw;font-size:15px}
+.toast button{background:none;border:0;color:#ffb27a;font-weight:700}
+.hint{font-size:13px;color:var(--mut);margin:6px 4px}
+.badge{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--acc2);margin-left:4px}
+.icon{border:1px solid var(--bd);background:var(--card);border-radius:8px;width:34px;height:34px}
+label.lb{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Urenregistratie</h1><div class="wk" id="hdrWeek" aria-live="polite"></div></header>
+
+<main>
+<!-- ================= INVOEREN ================= -->
+<section id="tab-invoer">
+  <div class="weekbar">
+    <button type="button" class="nav" id="prevWeek" aria-label="Vorige week">‹</button>
+    <div class="strip" id="strip"></div>
+    <button type="button" class="nav" id="nextWeek" aria-label="Volgende week">›</button>
+  </div>
+  <div class="daysum"><span id="dayTitle"></span><a href="#" id="gotoToday">Vandaag</a></div>
+
+  <h3>1. Kies project of activiteit</h3>
+  <div class="tiles" id="tiles"></div>
+  <p class="hint" id="noProjHint" hidden>Nog geen projecten. Voeg ze toe via het tabblad <b>Projecten</b>.</p>
+
+  <div class="card step2" id="step2" hidden>
+    <div class="ttl" id="selTitle"></div>
+    <input id="freeLabel" placeholder="Omschrijving (bijv. Teamoverleg)" autocomplete="off" hidden>
+    <input id="note" placeholder="Toelichting (optioneel)" autocomplete="off" style="margin-top:8px">
+    <div class="chips" id="chips"></div>
+    <form class="row" id="customForm">
+      <input id="customH" type="number" inputmode="decimal" step="0.25" min="0.25" max="24" placeholder="Ander aantal uren">
+      <button class="btn" type="submit" style="flex:0 0 auto">Toevoegen</button>
+    </form>
+  </div>
+
+  <h3>Ingevoerd op deze dag</h3>
+  <div class="card"><ul class="list" id="dayList"></ul></div>
+</section>
+
+<!-- ================= WEEKSTAAT ================= -->
+<section id="tab-week" hidden>
+  <div class="weeknav">
+    <button type="button" class="nav" id="wPrev" aria-label="Vorige week">‹</button>
+    <div><b id="wTitle"></b><small id="wSub"></small></div>
+    <button type="button" class="nav" id="wNext" aria-label="Volgende week">›</button>
+  </div>
+  <div class="tablewrap"><table id="wTable"></table></div>
+  <div class="btnrow">
+    <button type="button" class="btn" id="expXlsx">Excel (.xlsx)</button>
+    <button type="button" class="btn" id="expPdf">PDF</button>
+  </div>
+  <h3>Toelichtingen</h3>
+  <div class="card"><ul class="list" id="wNotes"></ul></div>
+</section>
+
+<!-- ================= PROJECTEN ================= -->
+<section id="tab-proj" hidden>
+  <h3>Nieuw toevoegen</h3>
+  <form class="card" id="projForm">
+    <label class="lb" for="pType">Soort</label>
+    <select id="pType">
+      <option value="project">Project (met nummer)</option>
+      <option value="overig">Overig / indirect (bijv. verlof, opleiding)</option>
+    </select>
+    <div id="pNrWrap">
+      <label class="lb" for="pNr">Projectnummer</label>
+      <input id="pNr" autocomplete="off" placeholder="bijv. 30012345">
+    </div>
+    <label class="lb" for="pName">Naam</label>
+    <input id="pName" autocomplete="off" placeholder="bijv. TenneT Grondverwerving" required>
+    <button class="btn" type="submit" style="width:100%;margin-top:12px">Toevoegen</button>
+    <p class="hint" id="projMsg" aria-live="polite"></p>
+  </form>
+
+  <h3>Projecten</h3>
+  <div class="card"><ul class="list" id="projList"></ul></div>
+  <h3>Overig / indirect</h3>
+  <div class="card"><ul class="list" id="ovList"></ul></div>
+  <div id="archWrap" hidden>
+    <h3>Gearchiveerd</h3>
+    <div class="card"><ul class="list" id="archList"></ul></div>
+  </div>
+
+  <h3>Instellingen</h3>
+  <div class="card">
+    <label class="lb" for="sName">Naam op weekstaat</label>
+    <input id="sName" autocomplete="name" placeholder="Voor- en achternaam">
+    <label class="lb" for="sTarget">Uren per week (voor controle)</label>
+    <input id="sTarget" type="number" inputmode="decimal" min="0" max="80" step="0.5" placeholder="bijv. 40">
+  </div>
+
+  <h3>Back-up</h3>
+  <div class="card">
+    <p class="hint" style="margin-top:0">Gegevens staan alleen op dit toestel (in de browser). Maak af en toe een back-up, zeker voordat je de browsergegevens wist of van telefoon wisselt.</p>
+    <div class="btnrow">
+      <button type="button" class="btn sec" id="bkExport">Back-up maken</button>
+      <button type="button" class="btn sec" id="bkImportBtn">Back-up terugzetten</button>
+    </div>
+    <input type="file" id="bkImport" accept=".json,application/json" hidden>
+    <p class="hint" id="bkMsg" aria-live="polite"></p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button type="button" data-tab="invoer" class="on"><b>＋</b>Invoeren</button>
+  <button type="button" data-tab="week"><b>▦</b>Weekstaat</button>
+  <button type="button" data-tab="proj"><b>☰</b>Projecten</button>
+</nav>
+<div class="toast" id="toast" hidden role="status"><span id="toastTx"></span><button type="button" id="toastUndo">Ongedaan maken</button></div>
+
+<script>
+// ==CORE== (pure functies: datum, weekdata, Excel en PDF)
+const DAGEN=['ma','di','wo','do','vr','za','zo'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d);};
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d);};
+const dayName=s=>DAGEN[(parse(s).getDay()+6)%7];
+const nlDate=s=>{const d=parse(s);return pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+d.getFullYear();};
+function isoWeek(s){const d=parse(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+3-((t.getUTCDay()+6)%7));const y=t.getUTCFullYear();const j4=new Date(Date.UTC(y,0,4));const w=1+Math.round(((t-j4)/864e5-3+((j4.getUTCDay()+6)%7))/7);return{w,y};}
+const fmt=h=>{const r=Math.round((+h||0)*100)/100;return String(r).replace('.',',');};
+
+function entryInfo(db,e){
+  if(e.pid){const p=db.projects.find(x=>x.id===e.pid);
+    if(p)return{key:p.id,nr:p.number||'',name:p.name,type:p.type};
+    return{key:'del:'+e.pid,nr:e.nr||'',name:e.name||'(verwijderd)',type:e.type||'project'};}
+  const l=(e.label||'Overig').trim();return{key:'free:'+l.toLowerCase(),nr:'',name:l,type:'vrij'};
+}
+function weekData(db,ws){
+  const days=[0,1,2,3,4,5,6].map(i=>addDays(ws,i));const map=new Map();const entries=[];
+  for(const e of db.entries){const i=days.indexOf(e.date);if(i<0)continue;entries.push(e);
+    const inf=entryInfo(db,e);let r=map.get(inf.key);
+    if(!r){r={...inf,h:[0,0,0,0,0,0,0],tot:0};map.set(inf.key,r);}
+    r.h[i]+=e.hours;r.tot+=e.hours;}
+  const ord={project:0,overig:1,vrij:2};
+  const rows=[...map.values()].sort((a,b)=>(ord[a.type]-ord[b.type])||String(a.nr).localeCompare(String(b.nr),'nl',{numeric:true})||a.name.localeCompare(b.name,'nl'));
+  const dayTot=days.map((_,i)=>rows.reduce((s,r)=>s+r.h[i],0));
+  const tot=dayTot.reduce((a,b)=>a+b,0);
+  entries.sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  const{w,y}=isoWeek(ws);
+  return{days,rows,dayTot,tot,entries,w,y};
+}
+
+/* ---------- ZIP (zonder compressie) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zip(files){
+  const enc=new TextEncoder();const parts=[];const cen=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);
+    lh.setUint16(10,0,true);lh.setUint16(12,0x21,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);
+    lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,0,true);ch.setUint16(12,0,true);ch.setUint16(14,0x21,true);ch.setUint32(16,crc,true);
+    ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);
+    ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),name);
+    off+=30+name.length+data.length;
+  }
+  const cenSize=cen.reduce((s,a)=>s+a.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cenSize,true);end.setUint32(16,off,true);
+  const all=[...parts,...cen,new Uint8Array(end.buffer)];
+  const out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));let p=0;for(const a of all){out.set(a,p);p+=a.length;}
+  return out;
+}
+
+/* ---------- Excel (.xlsx) ---------- */
+const xesc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function colL(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function sheetXml(rows,cols,landscape){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+  x+='<cols>'+cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>';
+  rows.forEach((r,ri)=>{x+=`<row r="${ri+1}">`;
+    (r||[]).forEach((c,ci)=>{if(c==null||c==='')return;if(typeof c!=='object')c={v:c};
+      const ref=colL(ci)+(ri+1),s=c.s?` s="${c.s}"`:'';
+      if(c.f)x+=`<c r="${ref}"${s}><f>${xesc(c.f)}</f><v>${+c.v||0}</v></c>`;
+      else if(typeof c.v==='number')x+=`<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      else x+=`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`;});
+    x+='</row>';});
+  x+='</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>';
+  if(landscape)x+='<pageSetup paperSize="9" orientation="landscape"/>';
+  return x+'</worksheet>';
+}
+const STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFE4610F"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFCE4D6"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color auto="1"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color auto="1"/></top><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function buildXlsx(db,wd){
+  const{days,rows,w,y}=wd,name=db.settings.name||'';
+  const s1=[[{v:`Weekstaat week ${w} - ${y}`,s:4}],[{v:'Naam',s:7},name],[{v:'Periode',s:7},`${nlDate(days[0])} t/m ${nlDate(days[6])}`],[],
+    ['Projectnr','Omschrijving',...days.map(d=>dayName(d)+' '+nlDate(d).slice(0,5)),'Totaal'].map(v=>({v,s:1}))];
+  const first=6;
+  rows.forEach((r,i)=>{const n=first+i;
+    s1.push([r.nr?{v:String(r.nr)}:'',r.name+(r.type==='project'?'':' (overig)'),...r.h.map(h=>h?{v:h,s:2}:''),{f:`SUM(C${n}:I${n})`,v:r.tot,s:3}]);});
+  const last=first+rows.length-1,tr=[{v:'',s:5},{v:'Totaal',s:5}];
+  for(let c=0;c<8;c++){const L=colL(2+c);tr.push({f:rows.length?`SUM(${L}${first}:${L}${last})`:'0',v:c<7?wd.dayTot[c]:wd.tot,s:3});}
+  s1.push(tr);
+  if(db.settings.target){const tRow=first+rows.length,n=tRow+2;s1.push([],[{v:'Norm uren',s:7},...Array(7).fill(''),'',{v:+db.settings.target,s:2}],[{v:'Verschil',s:7},...Array(7).fill(''),'',{f:`J${tRow}-J${n}`,v:wd.tot-db.settings.target,s:3}]);}
+  const base=Date.UTC(1899,11,30);
+  const s2=[['Datum','Dag','Projectnr','Omschrijving','Uren','Toelichting'].map(v=>({v,s:1}))];
+  for(const e of wd.entries){const inf=entryInfo(db,e),d=parse(e.date);
+    s2.push([{v:(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-base)/864e5,s:6},dayName(e.date),inf.nr?{v:String(inf.nr)}:'',inf.name,{v:e.hours,s:2},e.note||'']);}
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const ct='application/vnd.openxmlformats-officedocument.spreadsheetml';
+  return zip([
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Weekstaat" sheetId="1" r:id="rId1"/><sheet name="Details" sheetId="2" r:id="rId2"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${rel}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/worksheets/sheet1.xml',data:sheetXml(s1,[13,38,10,10,10,10,10,10,10,10],true)},
+    {name:'xl/worksheets/sheet2.xml',data:sheetXml(s2,[12,6,13,38,8,50],false)},
+    {name:'xl/styles.xml',data:STYLES}]);
+}
+
+/* ---------- PDF ---------- */
+function winAnsi(s){const m={0x20AC:0x80,0x2026:0x85,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2013:0x96,0x2014:0x97};let o='';
+  for(const ch of String(s)){let c=ch.codePointAt(0);if(m[c])c=m[c];else if(c>255||(c<32))c=c===9?32:63;if(c===40||c===41||c===92)o+='\\';o+=String.fromCharCode(c);}return o;}
+function tw(s,size,bold){let w=0;for(const ch of String(s)){
+  if(/[0-9]/.test(ch))w+=556;else if(/[ ,.:;!|]/.test(ch))w+=278;else if(/[il']/.test(ch))w+=222;else if(/[ftjr()\-\/]/.test(ch))w+=333;
+  else if(/[mwMW]/.test(ch))w+=850;else if(/[A-Z]/.test(ch))w+=bold?722:667;else w+=bold?611:556;}return w*size/1000;}
+function fit(s,max,size,bold){s=String(s);if(tw(s,size,bold)<=max)return s;while(s.length>1&&tw(s+'…',size,bold)>max)s=s.slice(0,-1);return s+'…';}
+class Pg{constructor(){this.c='';}
+  text(x,y,s,size=9,bold=false,col='0.11 0.11 0.11'){this.c+=`BT ${col} rg /${bold?'F2':'F1'} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${winAnsi(s)}) Tj ET\n`;}
+  rtext(xr,y,s,size=9,bold=false,col){this.text(xr-tw(s,size,bold),y,s,size,bold,col);}
+  rect(x,y,w,h,col){this.c+=`${col} rg ${x} ${y} ${w} ${h} re f\n`;}
+  line(x1,y1,x2,y2,w=0.5,col='0.75 0.75 0.75'){this.c+=`${col} RG ${w} w ${x1} ${y1} m ${x2} ${y2} l S\n`;}}
+function pdfBytes(pages){
+  const objs=[];objs[0]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  const kids=[];
+  pages.forEach((p,i)=>{const pn=5+i*2,cn=pn+1;kids.push(pn+' 0 R');
+    objs[pn-1]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cn} 0 R >>`;
+    objs[cn-1]=`<< /Length ${p.c.length} >>\nstream\n${p.c}\nendstream`;});
+  objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`;});
+  const xr=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b;
+}
+function buildPdf(db,wd,todayStr){
+  const{days,rows,dayTot,tot,w,y}=wd;const L=40,R=802,ACC='0.894 0.380 0.059',HDR='0.988 0.894 0.839';
+  const X={nr:L,nm:L+72,d0:L+330,dw:52,tot:R};const pages=[];let pg,yy;
+  const head=(cont)=>{pg=new Pg();pages.push(pg);
+    pg.text(L,548,`Weekstaat week ${w} - ${y}`+(cont?' (vervolg)':''),16,true,ACC);
+    pg.text(L,530,`Naam: ${db.settings.name||'-'}     Periode: ${dayName(days[0])} ${nlDate(days[0])} t/m ${dayName(days[6])} ${nlDate(days[6])}`,10);
+    yy=512;};
+  const tHead=()=>{pg.rect(L,yy-20,R-L,20,HDR);const b=yy-14;
+    pg.text(X.nr+4,b,'Projectnr',9,true);pg.text(X.nm,b,'Omschrijving',9,true);
+    days.forEach((d,i)=>pg.rtext(X.d0+(i+1)*X.dw-6,b,dayName(d)+' '+nlDate(d).slice(0,5),9,true));
+    pg.rtext(R-6,b,'Totaal',9,true);yy-=20;};
+  head(false);tHead();
+  if(!rows.length){pg.text(L+4,yy-14,'Geen uren geregistreerd in deze week.',9,false,'0.4 0.4 0.4');yy-=20;}
+  for(const r of rows){
+    if(yy-18<80){head(true);tHead();}
+    const b=yy-13;pg.text(X.nr+4,b,fit(r.nr,66,9));
+    pg.text(X.nm,b,fit(r.name+(r.type==='project'?'':' (overig)'),X.d0-X.nm-50,9));
+    r.h.forEach((h,i)=>{if(h)pg.rtext(X.d0+(i+1)*X.dw-6,b,fmt(h),9);});
+    pg.rtext(R-6,b,fmt(r.tot),9,true);yy-=18;pg.line(L,yy,R,yy);}
+  if(yy-22<80){head(true);tHead();}
+  pg.line(L,yy,R,yy,1.2,'0.2 0.2 0.2');const b=yy-15;pg.text(X.nm,b,'Totaal',10,true);
+  dayTot.forEach((h,i)=>pg.rtext(X.d0+(i+1)*X.dw-6,b,fmt(h),10,true));pg.rtext(R-6,b,fmt(tot),10,true);yy-=22;
+  if(db.settings.target){const t=+db.settings.target;pg.text(X.nm,yy-13,`Norm ${fmt(t)} uur  |  verschil ${tot-t>=0?'+':''}${fmt(tot-t)} uur`,9,false,'0.35 0.35 0.35');yy-=18;}
+  const notes=wd.entries.filter(e=>e.note);
+  if(notes.length){yy-=14;if(yy<110){head(true);}pg.text(L,yy-12,'Toelichtingen',11,true,ACC);yy-=22;
+    for(const e of notes){if(yy<70){head(true);pg.text(L,yy-12,'Toelichtingen (vervolg)',11,true,ACC);yy-=22;}
+      const inf=entryInfo(db,e);
+      pg.text(L,yy-10,`${dayName(e.date)} ${nlDate(e.date).slice(0,5)}`,9);
+      pg.text(L+62,yy-10,fit((inf.nr?inf.nr+' ':'')+inf.name,200,9),9);
+      pg.rtext(L+330,yy-10,fmt(e.hours)+' u',9);
+      pg.text(L+345,yy-10,fit(e.note,R-L-345,9),9);yy-=14;}}
+  pages.forEach((p,i)=>{p.line(L,40,R,40);p.text(L,27,`Aangemaakt op ${todayStr}`,8,false,'0.45 0.45 0.45');p.rtext(R,27,`Pagina ${i+1} van ${pages.length}`,8,false,'0.45 0.45 0.45');});
+  return pdfBytes(pages);
+}
+// ==/CORE==
+
+/* ================= APP ================= */
+const KEY='urenregistratie.v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+function defaults(){return{projects:['Intern overleg','Opleiding','Acquisitie','Verlof','Ziek'].map(n=>({id:uid(),type:'overig',number:'',name:n,archived:false})),entries:[],settings:{name:'',target:''}};}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.projects)&&Array.isArray(d.entries)){d.settings=d.settings||{name:'',target:''};return d;}}catch(e){}return defaults();}
+let db=load();
+let storageOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;}catch(e){storageOk=false;toast('Let op: opslaan mislukt (opslag vol of geblokkeerd).');}}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{});}
+
+const today=()=>iso(new Date());
+let cur=today(),sel=null,viewWeek=monday(cur),undoFn=null,toastT=null;
+
+function toast(msg,undo){$('toastTx').textContent=msg;undoFn=undo||null;$('toastUndo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoFn=null;},4500);}
+$('toastUndo').addEventListener('click',()=>{if(undoFn)undoFn();$('toast').hidden=true;undoFn=null;});
+
+const active=()=>db.projects.filter(p=>!p.archived);
+const sumDay=d=>db.entries.filter(e=>e.date===d).reduce((s,e)=>s+e.hours,0);
+
+function renderHeader(){const ws=monday(cur),wd=weekData(db,ws);
+  const t=+db.settings.target;$('hdrWeek').textContent=`wk ${wd.w}: ${fmt(wd.tot)}${t?' / '+fmt(t):''} u`;}
+
+function renderInvoer(){
+  const ws=monday(cur);
+  $('strip').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=addDays(ws,i),h=sumDay(d);
+    return `<button type="button" data-d="${d}" class="${d===cur?'sel':''} ${d===today()?'today':''}" aria-label="${dayName(d)} ${nlDate(d)}, ${fmt(h)} uur">${DAGEN[i]}<b>${parse(d).getDate()}</b><small>${h?fmt(h):'–'}</small></button>`;}).join('');
+  $('dayTitle').innerHTML=`${dayName(cur)} ${nlDate(cur)} · <b>${fmt(sumDay(cur))} uur</b>`;
+  $('gotoToday').hidden=cur===today();
+  const ps=active();
+  $('tiles').innerHTML=ps.map(p=>`<button type="button" class="tile ${p.type==='overig'?'ov':''} ${sel===p.id?'sel':''}" data-id="${p.id}"><span class="nr">${esc(p.type==='overig'?'Overig':p.number||'Project')}</span><span class="nm">${esc(p.name)}</span></button>`).join('')
+    +`<button type="button" class="tile ov ${sel==='free'?'sel':''}" data-id="free"><span class="nr">Vrij veld</span><span class="nm">＋ Vrije invoer</span></button>`;
+  $('noProjHint').hidden=ps.some(p=>p.type==='project');
+  const st=$('step2');st.hidden=!sel;
+  if(sel){const p=db.projects.find(x=>x.id===sel);
+    $('selTitle').textContent=sel==='free'?'Vrije invoer — kies uren':`${p.number?p.number+' · ':''}${p.name} — kies uren`;
+    $('freeLabel').hidden=sel!=='free';}
+  const list=db.entries.filter(e=>e.date===cur).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  $('dayList').innerHTML=list.length?list.map(e=>{const inf=entryInfo(db,e);
+    return `<li data-id="${e.id}"><div class="info" data-act="note" role="button" tabindex="0" title="Tik om toelichting te wijzigen"><div class="nm">${esc((inf.nr?inf.nr+' · ':'')+inf.name)}</div><div class="sub">${e.note?esc(e.note):'+ toelichting'}</div></div>
+    <div class="pm"><button type="button" data-act="min" aria-label="Kwartier minder">−</button><span>${fmt(e.hours)}</span><button type="button" data-act="plus" aria-label="Kwartier meer">+</button></div>
+    <button type="button" class="del" data-act="del" aria-label="Verwijderen">×</button></li>`;}).join(''):'<li class="empty">Nog niets ingevoerd voor deze dag.</li>';
+  renderHeader();
+}
+$('chips').innerHTML=[0.5,1,1.5,2,3,4,6,8].map(h=>`<button type="button" class="chip" data-h="${h}">${fmt(h)}</button>`).join('');
+
+$('strip').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b){cur=b.dataset.d;renderInvoer();}});
+$('prevWeek').addEventListener('click',()=>{cur=addDays(cur,-7);renderInvoer();});
+$('nextWeek').addEventListener('click',()=>{cur=addDays(cur,7);renderInvoer();});
+$('gotoToday').addEventListener('click',e=>{e.preventDefault();cur=today();renderInvoer();});
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;sel=sel===b.dataset.id?null:b.dataset.id;renderInvoer();
+  if(sel){if(sel==='free')$('freeLabel').focus();$('step2').scrollIntoView({behavior:'smooth',block:'nearest'});}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)addEntry(+b.dataset.h);});
+$('customForm').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat(String($('customH').value).replace(',','.'));
+  if(!(v>0)||v>24){toast('Vul een aantal uren in tussen 0,25 en 24.');return;}addEntry(Math.round(v*4)/4||0.25);$('customH').value='';});
+
+function addEntry(h){
+  if(!sel)return;let label='';
+  if(sel==='free'){label=$('freeLabel').value.trim();if(!label){toast('Vul eerst een omschrijving in voor de vrije invoer.');$('freeLabel').focus();return;}}
+  if(sumDay(cur)+h>24){toast('Meer dan 24 uur op één dag kan niet.');return;}
+  const p=db.projects.find(x=>x.id===sel);
+  const e={id:uid(),date:cur,pid:p?p.id:null,label:p?'':label,nr:p?p.number:'',name:p?p.name:label,type:p?p.type:'vrij',hours:h,note:$('note').value.trim(),ts:Date.now()};
+  db.entries.push(e);save();
+  const nm=(p?p.name:label);sel=null;$('note').value='';$('freeLabel').value='';renderInvoer();
+  toast(`${fmt(h)} u op ${nm} opgeslagen`,()=>{db.entries=db.entries.filter(x=>x.id!==e.id);save();renderInvoer();});
+}
+$('dayList').addEventListener('click',ev=>{const li=ev.target.closest('li[data-id]');if(!li)return;const actEl=ev.target.closest('[data-act]');if(!actEl)return;
+  const e=db.entries.find(x=>x.id===li.dataset.id);if(!e)return;const act=actEl.dataset.act;
+  if(act==='plus'){if(sumDay(cur)+0.25>24)return;e.hours=Math.round((e.hours+0.25)*100)/100;}
+  else if(act==='min'){if(e.hours<=0.25)return;e.hours=Math.round((e.hours-0.25)*100)/100;}
+  else if(act==='del'){const copy={...e};db.entries=db.entries.filter(x=>x!==e);save();renderInvoer();toast('Regel verwijderd',()=>{db.entries.push(copy);save();renderInvoer();});return;}
+  else if(act==='note'){const n=prompt('Toelichting',e.note||'');if(n===null)return;e.note=n.trim();}
+  save();renderInvoer();});
+$('dayList').addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.dataset.act==='note'){ev.preventDefault();ev.target.click();}});
+
+/* ----- Weekstaat ----- */
+function renderWeek(){
+  const wd=weekData(db,viewWeek);
+  $('wTitle').textContent=`Week ${wd.w} · ${wd.y}`;
+  const t=+db.settings.target;
+  $('wSub').textContent=`${nlDate(wd.days[0])} t/m ${nlDate(wd.days[6])} · ${fmt(wd.tot)} uur${t?` (norm ${fmt(t)}, ${wd.tot-t>=0?'+':''}${fmt(wd.tot-t)})`:''}`;
+  let h='<thead><tr><th>Project</th>'+wd.days.map(d=>`<th>${dayName(d)}<br>${parse(d).getDate()}</th>`).join('')+'<th>Tot.</th></tr></thead><tbody>';
+  h+=wd.rows.length?wd.rows.map(r=>`<tr><td>${r.nr?`<span class="nr">${esc(r.nr)}</span>`:''}${esc(r.name)}${r.type!=='project'?'<span class="badge">overig</span>':''}</td>${r.h.map(x=>`<td>${x?fmt(x):''}</td>`).join('')}<td><b>${fmt(r.tot)}</b></td></tr>`).join('')
+    :'<tr><td colspan="9" class="empty">Geen uren in deze week.</td></tr>';
+  h+='</tbody><tfoot><tr><td>Totaal</td>'+wd.dayTot.map(x=>`<td>${fmt(x)}</td>`).join('')+`<td>${fmt(wd.tot)}</td></tr></tfoot>`;
+  $('wTable').innerHTML=h;
+  const notes=wd.entries.filter(e=>e.note);
+  $('wNotes').innerHTML=notes.length?notes.map(e=>{const inf=entryInfo(db,e);return `<li><div class="info"><div class="nm">${dayName(e.date)} ${nlDate(e.date).slice(0,5)} · ${esc(inf.name)} · ${fmt(e.hours)} u</div><div class="sub">${esc(e.note)}</div></div></li>`;}).join(''):'<li class="empty">Geen toelichtingen.</li>';
+}
+$('wPrev').addEventListener('click',()=>{viewWeek=addDays(viewWeek,-7);renderWeek();});
+$('wNext').addEventListener('click',()=>{viewWeek=addDays(viewWeek,7);renderWeek();});
+
+async function deliver(bytes,filename,mime){
+  const blob=new Blob([bytes],{type:mime});
+  const mobile=matchMedia('(pointer:coarse)').matches;
+  if(mobile&&navigator.canShare&&typeof File==='function'){
+    try{const f=new File([blob],filename,{type:mime});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:filename});return;}}
+    catch(err){if(err&&err.name==='AbortError')return;}}
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+const fileBase=wd=>`Weekstaat_${wd.y}-W${pad(wd.w)}${db.settings.name?'_'+db.settings.name.replace(/[^\w\-]+/g,'_'):''}`;
+$('expXlsx').addEventListener('click',()=>{const wd=weekData(db,viewWeek);deliver(buildXlsx(db,wd),fileBase(wd)+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');});
+$('expPdf').addEventListener('click',()=>{const wd=weekData(db,viewWeek);deliver(buildPdf(db,wd,nlDate(today())),fileBase(wd)+'.pdf','application/pdf');});
+
+/* ----- Projecten ----- */
+function projLi(p,i,arr){return `<li data-id="${p.id}"><div class="info"><div class="nm">${esc(p.name)}</div><div class="sub">${p.type==='project'?esc(p.number||'geen nummer'):'Overig / indirect'}</div></div>
+  ${p.archived?`<button type="button" class="btn sec small" data-act="restore">Terugzetten</button>`:`${i>0?`<button type="button" class="icon" data-act="up" aria-label="Omhoog">↑</button>`:''}<button type="button" class="icon" data-act="edit" aria-label="Wijzigen">✎</button>`}
+  <button type="button" class="del" data-act="del" aria-label="Verwijderen">×</button></li>`;}
+function renderProj(){
+  const pr=active().filter(p=>p.type==='project'),ov=active().filter(p=>p.type==='overig'),ar=db.projects.filter(p=>p.archived);
+  $('projList').innerHTML=pr.length?pr.map(projLi).join(''):'<li class="empty">Nog geen projecten.</li>';
+  $('ovList').innerHTML=ov.length?ov.map(projLi).join(''):'<li class="empty">Geen categorieën.</li>';
+  $('archWrap').hidden=!ar.length;$('archList').innerHTML=ar.map(projLi).join('');
+  $('sName').value=db.settings.name||'';$('sTarget').value=db.settings.target||'';
+}
+$('pType').addEventListener('change',()=>{$('pNrWrap').hidden=$('pType').value!=='project';});
+$('projForm').addEventListener('submit',e=>{e.preventDefault();
+  const type=$('pType').value,name=$('pName').value.trim(),number=type==='project'?$('pNr').value.trim():'';
+  if(!name){$('projMsg').textContent='Vul een naam in.';return;}
+  if(number&&db.projects.some(p=>!p.archived&&p.number===number)){$('projMsg').textContent='Dit projectnummer bestaat al.';return;}
+  db.projects.push({id:uid(),type,number,name,archived:false});save();
+  $('pName').value='';$('pNr').value='';$('projMsg').textContent=`"${name}" toegevoegd.`;renderProj();});
+function projAction(ev){const b=ev.target.closest('[data-act]');if(!b)return;const li=b.closest('li[data-id]');
+  const p=db.projects.find(x=>x.id===li.dataset.id);if(!p)return;const act=b.dataset.act;
+  if(act==='up'){const same=db.projects.filter(x=>!x.archived&&x.type===p.type);const i=same.indexOf(p);if(i>0){const a=db.projects.indexOf(same[i-1]),c=db.projects.indexOf(p);[db.projects[a],db.projects[c]]=[db.projects[c],db.projects[a]];}}
+  else if(act==='edit'){const n=prompt('Naam',p.name);if(n===null||!n.trim())return;p.name=n.trim();
+    if(p.type==='project'){const nr=prompt('Projectnummer',p.number||'');if(nr!==null)p.number=nr.trim();}}
+  else if(act==='restore'){p.archived=false;}
+  else if(act==='del'){const used=db.entries.some(e=>e.pid===p.id);
+    if(used&&!p.archived){if(!confirm(`"${p.name}" heeft geregistreerde uren. Archiveren? (verdwijnt uit de invoer, uren blijven bewaard)`))return;p.archived=true;}
+    else{if(!confirm(`"${p.name}" definitief verwijderen?${used?' Geregistreerde uren blijven zichtbaar onder de oude naam.':''}`))return;
+      db.entries.forEach(e=>{if(e.pid===p.id){e.nr=p.number;e.name=p.name;e.type=p.type;}});db.projects=db.projects.filter(x=>x!==p);}
+    if(sel===p.id)sel=null;}
+  save();renderProj();}
+['projList','ovList','archList'].forEach(id=>$(id).addEventListener('click',projAction));
+$('sName').addEventListener('input',()=>{db.settings.name=$('sName').value.trim();save();});
+$('sTarget').addEventListener('input',()=>{const v=parseFloat(String($('sTarget').value).replace(',','.'));db.settings.target=v>0&&v<=80?v:'';save();renderHeader();});
+
+$('bkExport').addEventListener('click',()=>{deliver(new TextEncoder().encode(JSON.stringify(db,null,1)),`uren-backup-${today()}.json`,'application/json');$('bkMsg').textContent='Back-up aangemaakt.';});
+$('bkImportBtn').addEventListener('click',()=>$('bkImport').click());
+$('bkImport').addEventListener('change',async()=>{const f=$('bkImport').files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.projects)||!Array.isArray(d.entries))throw 0;
+    if(!confirm(`Back-up met ${d.projects.length} projecten en ${d.entries.length} regels terugzetten? Huidige gegevens worden vervangen.`))return;
+    d.settings=d.settings||{name:'',target:''};db=d;save();sel=null;renderProj();renderInvoer();$('bkMsg').textContent='Back-up teruggezet.';}
+  catch(e){$('bkMsg').textContent='Dit bestand is geen geldige back-up.';}
+  finally{$('bkImport').value='';}});
+
+/* ----- Tabs ----- */
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['invoer','week','proj'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);
+  if(b.dataset.tab==='invoer')renderInvoer();
+  if(b.dataset.tab==='week'){viewWeek=monday(cur);renderWeek();}
+  if(b.dataset.tab==='proj')renderProj();
+  window.scrollTo(0,0);});
+
+renderInvoer();
+</script>
+</body>
+</html>
